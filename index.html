@@ -73,7 +73,15 @@ label{font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:4px}
    - אין Service Worker
    - מסד נתונים: פרויקט Firebase נפרד (FIREBASE_CONFIG). כשהוא ריק — מצב ניסיון מקומי.
    ===================================================================== */
-const FIREBASE_CONFIG = null; // ימולא אחרי יצירת פרויקט Firebase לתקציב
+// פרטי חיבור ציבוריים (לא סוד). ההגנה על הנתונים היא בחוקי האבטחה (firestore.rules) וברשימת admins.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCOi-AbDw-PI8wgdO6VCFwJoRuSbkxka9Y",
+  authDomain: "nihul-budget.firebaseapp.com",
+  projectId: "nihul-budget",
+  storageBucket: "nihul-budget.firebasestorage.app",
+  messagingSenderId: "77202976821",
+  appId: "1:77202976821:web:8acd2a961c4024ac98417c"
+};
 const P = 'budget:';
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
