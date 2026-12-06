@@ -148,20 +148,59 @@ const Local = {
   async putPhoto(id, data) { try { localStorage.setItem(P + 'ph:' + id, data); } catch(e) { throw new Error('אין מקום בדפדפן לעוד צילומים (מצב ניסיון).'); } },
   async getPhoto(id) { return localStorage.getItem(P + 'ph:' + id); }
 };
-let db = null;
+/* Firestore דרך פניות REST רגילות (fetch) ולא דרך ספריית Firestore:
+   הסינון חוסם את הערוץ הזורם של הספרייה, ופנייה רגילה עוברת. */
+function toV(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === 'string') return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toV) } };
+  return { mapValue: { fields: toF(v) } };
+}
+function toF(o) { const f = {}; for (const k in o) if (o[k] !== undefined) f[k] = toV(o[k]); return f; }
+function fromV(v) {
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fromV);
+  if ('mapValue' in v) return fromF(v.mapValue.fields || {});
+  if ('timestampValue' in v) return v.timestampValue;
+  return null;
+}
+function fromF(f) { const o = {}; for (const k in f) o[k] = fromV(f[k]); return o; }
+const enc = s => String(s).split('/').map(encodeURIComponent).join('/');
+async function fsReq(method, path, body, query) {
+  const t = await firebase.auth().currentUser.getIdToken();
+  const url = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE_CONFIG.projectId + '/databases/(default)/documents/' + enc(path) + (query || '');
+  const r = await fetch(url, { method, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 404 && method === 'GET') return null;
+  if (!r.ok) { const e = new Error(r.status === 403 ? 'אין הרשאה' : 'שגיאת שמירה (' + r.status + ')'); e.status = r.status; throw e; }
+  const txt = await r.text(); return txt ? JSON.parse(txt) : null;
+}
+async function fsList(path) {
+  const o = {}; let tok = '';
+  do {
+    const j = await fsReq('GET', path, null, '?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''));
+    ((j && j.documents) || []).forEach(d => { o[d.name.split('/').pop()] = fromF(d.fields || {}); });
+    tok = j && j.nextPageToken;
+  } while (tok);
+  return o;
+}
 const Cloud = {
   async load(y) {
-    const ref = db.collection('y').doc(String(y));
-    const [p, e, i, t] = await Promise.all([ref.get(), ref.collection('exp').get(), ref.collection('inc').get(), ref.collection('tr').get()]);
-    if (!p.exists && e.empty && i.empty) return null;
-    const m = q => { const o = {}; q.forEach(d => o[d.id] = d.data()); return o; };
-    return { plan: p.exists ? p.data().plan : null, exp: m(e), inc: m(i), tr: m(t) };
+    const b = 'y/' + y;
+    const [p, e, i, t] = await Promise.all([fsReq('GET', b), fsList(b + '/exp'), fsList(b + '/inc'), fsList(b + '/tr')]);
+    const plan = p && p.fields && p.fields.plan ? fromV(p.fields.plan) : null;
+    if (!plan && !Object.keys(e).length && !Object.keys(i).length) return null;
+    return { plan, exp: e, inc: i, tr: t };
   },
-  async savePlan(y, plan) { await db.collection('y').doc(String(y)).set({ plan }, { merge: true }); },
-  async put(y, kind, obj) { await db.collection('y').doc(String(y)).collection(kind).doc(obj.id).set(obj); },
-  async del(y, kind, id) { await db.collection('y').doc(String(y)).collection(kind).doc(id).delete(); },
-  async putPhoto(id, data) { await db.collection('ph').doc(id).set({ d: data }); },
-  async getPhoto(id) { const s = await db.collection('ph').doc(id).get(); return s.exists ? s.data().d : null; }
+  async savePlan(y, plan) { await fsReq('PATCH', 'y/' + y, { fields: { plan: toV(plan) } }, '?updateMask.fieldPaths=plan'); },
+  async put(y, kind, obj) { await fsReq('PATCH', 'y/' + y + '/' + kind + '/' + obj.id, { fields: toF(obj) }); },
+  async del(y, kind, id) { await fsReq('DELETE', 'y/' + y + '/' + kind + '/' + id); },
+  async putPhoto(id, data) { await fsReq('PATCH', 'ph/' + id, { fields: { d: toV(data) } }); },
+  async getPhoto(id) { const s = await fsReq('GET', 'ph/' + id); return s && s.fields && s.fields.d ? fromV(s.fields.d) : null; }
 };
 let Store = Local;
 
@@ -642,12 +681,9 @@ async function start() {
   }
   try {
     await loadScript(FB + 'firebase-app-compat.js');
-    await Promise.all([loadScript(FB + 'firebase-auth-compat.js'), loadScript(FB + 'firebase-firestore-compat.js')]);
+    await loadScript(FB + 'firebase-auth-compat.js');
   } catch(e) { $('#app').innerHTML = `<div class="card bad">${esc(e.message)}</div>`; return; }
-  firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore();
-  // חיבור "רגיל" במקום ערוץ זורם — הסינון חוסם את הערוץ הזורם (כמו בניהול מוסד)
-  try { db.settings({ experimentalForceLongPolling: true, merge: true }); } catch(e) {}
-  Store = Cloud;
+  firebase.initializeApp(FIREBASE_CONFIG); Store = Cloud;
   firebase.auth().onAuthStateChanged(async u => {
     S.user = u; S.plan = null;
     if (!u) { vLogin(); return; }
