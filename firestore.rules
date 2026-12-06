@@ -1,13 +1,38 @@
 rules_version = '2';
 // חוקי אבטחה לפרויקט Firebase של התקציב בלבד (פרויקט נפרד מניהול מוסד).
 // רק משתמשים שהמסמך שלהם קיים ב-/admins/{uid} יכולים לקרוא ולכתוב.
-// את המסמכים ב-admins מוסיפים ידנית במסוף Firebase (אין אפשרות להוסיף מהאתר).
+// מנהל ראשי (role == 'owner') יכול ליצור קישורי הזמנה (/inv) ולהסיר משתמשים.
+// מצטרף חדש יכול להוסיף את עצמו רק יחד עם מחיקת הזמנה תקפה, באותה פעולה (הזמנה = אדם אחד).
 service cloud.firestore {
   match /databases/{database}/documents {
-    function allowed() {
-      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    function me() { return /databases/$(database)/documents/admins/$(request.auth.uid); }
+    function allowed() { return request.auth != null && exists(me()); }
+    function owner() { return allowed() && get(me()).data.get('role', '') == 'owner'; }
+    function invDoc(id) { return /databases/$(database)/documents/inv/$(id); }
+
+    match /admins/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || owner());
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'inv', 'joined'])
+        && request.resource.data.role == 'member'
+        && request.resource.data.inv is string
+        && exists(invDoc(request.resource.data.inv))
+        && get(invDoc(request.resource.data.inv)).data.exp > request.time
+        && !existsAfter(invDoc(request.resource.data.inv));
+      allow update: if owner() && uid != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        && request.resource.data.role in ['member', 'owner'];
+      allow delete: if owner() && uid != request.auth.uid;
     }
-    match /admins/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+    match /inv/{id} {
+      allow read: if owner();
+      allow create: if owner()
+        && request.resource.data.keys().hasOnly(['exp', 'by', 'created'])
+        && request.resource.data.exp is timestamp
+        && request.resource.data.exp < request.time + duration.value(8, 'd');
+      allow delete: if owner()
+        || (request.auth != null && !exists(me()) && getAfter(me()).data.get('inv', '') == id);
+    }
     match /y/{year} {
       allow read, write: if allowed();
       match /{kind}/{id} { allow read, write: if allowed() && kind in ['exp', 'inc', 'tr']; }

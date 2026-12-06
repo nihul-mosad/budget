@@ -188,6 +188,49 @@ async function fsList(path) {
   } while (tok);
   return o;
 }
+/* ---------- משתמשים והזמנות ---------- */
+const FSDOCS = () => 'projects/' + FIREBASE_CONFIG.projectId + '/databases/(default)/documents/';
+const randId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+const JOIN_KEY = 'budget:join';
+function joinId() {
+  const h = location.hash.match(/^#join\/([a-f0-9]{32})$/);
+  if (h) { try { sessionStorage.setItem(JOIN_KEY, h[1]); } catch(e) {} return h[1]; }
+  try { return sessionStorage.getItem(JOIN_KEY); } catch(e) { return null; }
+}
+function clearJoin() { try { sessionStorage.removeItem(JOIN_KEY); } catch(e) {} if (/^#join/.test(location.hash)) history.replaceState(null, '', location.pathname); }
+// הצטרפות: באותה פעולה מוסיפים את המשתמש לרשימה ומוחקים את ההזמנה (חוקי האבטחה מחייבים את שניהם יחד)
+async function joinWith(id, u) {
+  const t = await u.getIdToken();
+  const r = await fetch('https://firestore.googleapis.com/v1/' + FSDOCS().replace(/\/$/, '') + ':commit', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [
+      { update: { name: FSDOCS() + 'admins/' + u.uid, fields: { ...toF({ email: u.email, name: S.joinName || u.displayName || '', role: 'member', inv: id }), joined: { timestampValue: new Date().toISOString() } } }, currentDocument: { exists: false } },
+      { delete: FSDOCS() + 'inv/' + id }
+    ] })
+  });
+  if (!r.ok) throw new Error('JOIN');
+}
+async function loadUsers() {
+  const box = $('#usersBox'); if (!box) return;
+  try {
+    const [ad, inv] = await Promise.all([fsList('admins'), fsList('inv')]);
+    const me = S.user.uid, now = new Date().toISOString();
+    const users = Object.entries(ad).sort((a, b) => (a[1].role === 'owner' ? 0 : 1) - (b[1].role === 'owner' ? 0 : 1));
+    const pend = Object.entries(inv).filter(([, v]) => (v.exp || '') > now);
+    box.innerHTML = `<table><thead><tr><th>שם</th><th>דוא״ל</th><th>הרשאה</th><th></th></tr></thead><tbody>
+      ${users.map(([id, u]) => `<tr><td>${esc(u.name || '')}${id === me ? ' <span class="muted">(אתה)</span>' : ''}</td><td>${esc(u.email || '')}</td>
+        <td>${u.role === 'owner' ? 'מנהל ראשי' : 'משתמש'}</td>
+        <td>${id === me ? '' : `<button class="sm" data-act="usrRole" data-id="${esc(id)}" data-r="${u.role === 'owner' ? 'member' : 'owner'}">${u.role === 'owner' ? 'הפוך למשתמש רגיל' : 'הפוך למנהל ראשי'}</button>
+          <button class="sm danger" data-act="usrDel" data-id="${esc(id)}" data-n="${esc(u.name || u.email || '')}">הסרה</button>`}</td></tr>`).join('')}</tbody></table>
+      ${pend.length ? `<h3 style="margin:14px 0 6px;font-size:16px">הזמנות שעוד לא נוצלו</h3>${pend.map(([id, v]) => `<div class="row sp" style="border-top:1px solid #E6E9F2;padding:6px 0">
+        <span>נוצרה ${esc((v.created || '').slice(0, 10))} · בתוקף עד ${esc((v.exp || '').slice(0, 10))}</span>
+        <span class="row"><button class="sm" data-act="invCopy" data-id="${esc(id)}">העתקת הקישור</button><button class="sm danger" data-act="invDel" data-id="${esc(id)}">ביטול</button></span></div>`).join('')}` : ''}`;
+  } catch(e) { box.innerHTML = `<div class="bad">לא הצלחתי לטעון את רשימת המשתמשים: ${esc(e.message)}</div>`; }
+}
+const inviteUrl = id => location.origin + location.pathname + '#join/' + id;
+async function copyText(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch(e) { prompt('העתיקו את הקישור:', txt); return false; }
+}
 const Cloud = {
   async load(y) {
     const b = 'y/' + y;
@@ -265,6 +308,7 @@ function render() {
   const V = { dash: vDash, cat: vCat, new: vEntry, edit: vEntry, exp: vAll, plan: vPlan, inc: vInc, set: vSet }[r.v] || vDash;
   $('#app').innerHTML = V(r.a);
   window.scrollTo(0, 0);
+  if (r.v === 'set' && S.role === 'owner') loadUsers();
 }
 
 function monthPicker() {
@@ -523,6 +567,10 @@ function vSet() {
     ${pettySince > R.petty ? '<span class="bad"> חרגתם מתקרת הקופה.</span>' : ` נשאר בקופה בערך ${money(R.petty - pettySince)}.`}</div>
     <div class="muted" style="margin:6px 0">כשממלאים את הקופה בחזרה לתקרה, לוחצים כאן. הספירה מתחילה מחדש.</div>
     <button data-act="pettyReset">מילאתי את הקופה</button></div>
+  ${S.role === 'owner' ? `<div class="card"><h2>משתמשים והרשאות</h2>
+    <div class="muted" style="margin-bottom:8px">כדי לצרף מישהו: יוצרים קישור הזמנה ושולחים לו. הוא נכנס לקישור, בוחר סיסמה ונכנס. כל קישור מתאים לאדם אחד ותקף 7 ימים.</div>
+    <div class="row" style="margin-bottom:10px"><button class="pri" data-act="invNew">יצירת קישור הזמנה</button></div>
+    <div id="invOut"></div><div id="usersBox" class="muted">טוען…</div></div>` : ''}
   <div class="card"><h2>גיבוי וייצוא</h2><div class="row"><button data-act="xlsx">ייצוא לאקסל (לרואה החשבון)</button><button data-act="backup">גיבוי לקובץ</button>
     <label class="btn" style="font-weight:600">שחזור מגיבוי<input type="file" id="restoreF" accept=".json" hidden></label></div>
     <div class="muted" style="margin-top:6px">הגיבוי כולל את התכנון, ההוצאות, ההכנסות וההעברות של השנה הנבחרת, בלי הצילומים.</div></div>`;
@@ -574,7 +622,28 @@ document.addEventListener('click', async ev => {
     const blob = new Blob([JSON.stringify({ app: 'budget', year: S.year, plan: S.plan, exp: S.exp, inc: S.inc, tr: S.tr }, null, 1)], { type: 'application/json' });
     const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'budget-backup-' + S.year + '-' + today() + '.json'; l.click();
   }
-  else if (a === 'logout') { ev.preventDefault(); firebase.auth().signOut(); }
+  else if (a === 'logout') { ev.preventDefault(); clearJoin(); firebase.auth().signOut(); }
+  else if (a === 'invNew') {
+    try {
+      const id = randId(), now = new Date();
+      await fsReq('PATCH', 'inv/' + id, { fields: { exp: { timestampValue: new Date(now.getTime() + 7 * 864e5).toISOString() }, by: { stringValue: S.user.email }, created: { timestampValue: now.toISOString() } } }, '?currentDocument.exists=false');
+      const url = inviteUrl(id);
+      $('#invOut').innerHTML = `<div class="note i" style="margin-bottom:10px">הקישור מוכן. שלחו אותו לאדם שרוצים לצרף:<div class="row" style="margin-top:6px"><input readonly value="${esc(url)}" style="flex:1;min-width:220px;direction:ltr" onclick="this.select()"><button class="sm" data-act="invCopy" data-id="${id}">העתקה</button></div></div>`;
+      loadUsers();
+    } catch(e) { alert('יצירת הקישור נכשלה: ' + e.message); }
+  }
+  else if (a === 'invCopy') { if (await copyText(inviteUrl(id))) { t.textContent = 'הועתק ✔'; } }
+  else if (a === 'invDel') { if (!confirm('לבטל את הקישור? מי שיקבל אותו לא יוכל להצטרף.')) return; try { await fsReq('DELETE', 'inv/' + id); loadUsers(); } catch(e) { alert(e.message); } }
+  else if (a === 'usrDel') { if (!confirm('להסיר את ' + t.dataset.n + '? הוא לא יוכל יותר לראות את התקציב.')) return; try { await fsReq('DELETE', 'admins/' + id); loadUsers(); } catch(e) { alert(e.message); } }
+  else if (a === 'usrRole') { try { await fsReq('PATCH', 'admins/' + id, { fields: { role: toV(t.dataset.r) } }, '?updateMask.fieldPaths=role'); loadUsers(); } catch(e) { alert(e.message); } }
+  else if (a === 'toLogin') vLogin();
+  else if (a === 'toJoin') vJoin();
+  else if (a === 'forgot') {
+    const em = ($('#loginF [name=email]') || {}).value;
+    if (!em) { $('#loginErr').textContent = 'כתבו קודם את כתובת הדוא״ל, ואז לחצו שוב.'; return; }
+    try { await firebase.auth().sendPasswordResetEmail(em.trim()); $('#loginErr').innerHTML = '<span class="ok">אם הכתובת רשומה, נשלח אליה מייל לבחירת סיסמה חדשה.</span>'; }
+    catch(e) { $('#loginErr').textContent = 'שליחת המייל נכשלה. בדקו את הכתובת.'; }
+  }
 });
 
 document.addEventListener('input', ev => {
@@ -639,6 +708,17 @@ document.addEventListener('submit', async ev => {
       await Store.put(S.year, 'tr', tr); S.tr[tr.id] = tr; render();
     } else if (f.id === 'rulesF') {
       Object.assign(S.plan.rules, { rollover: F.rollover === '1', approve: num(F.approve), petty: num(F.petty), incSrc: F.incSrc.split(',').map(s => s.trim()).filter(Boolean) }); await persistPlan(); render();
+    } else if (f.id === 'joinF') {
+      $('#loginErr').textContent = '';
+      if (F.pass.length < 6) { $('#loginErr').textContent = 'הסיסמה צריכה להיות לפחות 6 תווים.'; return; }
+      if (F.pass !== F.pass2) { $('#loginErr').textContent = 'שתי הסיסמאות לא זהות.'; return; }
+      S.joinName = F.name.trim();
+      try { await firebase.auth().createUserWithEmailAndPassword(F.email.trim(), F.pass); }
+      catch(e) {
+        $('#loginErr').innerHTML = e.code === 'auth/email-already-in-use' ? 'לכתובת הזאת כבר יש משתמש. <a href="#" data-act="toLogin">כניסה עם הסיסמה הקיימת</a>'
+          : e.code === 'auth/invalid-email' ? 'כתובת הדוא״ל לא תקינה.' : 'ההרשמה נכשלה: ' + esc(e.message);
+      }
+      return;
     } else if (f.id === 'loginF') {
       $('#loginErr').textContent = '';
       await firebase.auth().signInWithEmailAndPassword(F.email.trim(), F.pass);
@@ -673,7 +753,23 @@ function vLogin() {
   $('#nav').innerHTML = '';
   $('#app').innerHTML = `<div class="card" style="max-width:380px;width:100%;margin:40px auto"><h2>כניסה לתקציב</h2>
     <form id="loginF" style="display:flex;flex-direction:column;gap:12px"><label>דוא״ל<input name="email" type="email" required autocomplete="username"></label>
-    <label>סיסמה<input name="pass" type="password" required autocomplete="current-password"></label><button class="pri">כניסה</button><div id="loginErr" class="bad"></div></form></div>`;
+    <label>סיסמה<input name="pass" type="password" required autocomplete="current-password"></label><button class="pri">כניסה</button>
+    <button type="button" class="sm" style="border:0;background:none;text-decoration:underline" data-act="forgot">שכחתי סיסמה</button>
+    ${joinId() ? '<a href="#" data-act="toJoin">אין לי משתמש — הרשמה עם ההזמנה</a>' : ''}<div id="loginErr" class="bad"></div></form></div>`;
+}
+function vJoin() {
+  $('#nav').innerHTML = '';
+  $('#app').innerHTML = `<div class="card" style="max-width:380px;width:100%;margin:40px auto"><h2>הצטרפות לתקציב המוסד</h2>
+    <div class="muted" style="margin-bottom:10px">הוזמנתם לצפות ולעבוד בתקציב. בחרו סיסמה אישית — רק אתם תדעו אותה.</div>
+    <form id="joinF" style="display:flex;flex-direction:column;gap:12px"><label>שם<input name="name" required autocomplete="name"></label>
+    <label>דוא״ל<input name="email" type="email" required autocomplete="username"></label>
+    <label>סיסמה (לפחות 6 תווים)<input name="pass" type="password" required autocomplete="new-password"></label>
+    <label>הסיסמה שוב<input name="pass2" type="password" required autocomplete="new-password"></label>
+    <button class="pri">הצטרפות</button><a href="#" data-act="toLogin">כבר יש לי משתמש — כניסה</a><div id="loginErr" class="bad"></div></form></div>`;
+}
+function vNoAccess(u, msg) {
+  $('#nav').innerHTML = '';
+  $('#app').innerHTML = `<div class="card"><b class="bad">${msg || 'אין הרשאה לנתוני התקציב.'}</b><div class="muted">המשתמש ${esc(u.email)} עוד לא נוסף לרשימת המורשים. בקשו מהמנהל קישור הזמנה.</div><button data-act="logout">יציאה</button></div>`;
 }
 async function start() {
   if (!FIREBASE_CONFIG) {
@@ -685,11 +781,21 @@ async function start() {
   } catch(e) { $('#app').innerHTML = `<div class="card bad">${esc(e.message)}</div>`; return; }
   firebase.initializeApp(FIREBASE_CONFIG); Store = Cloud;
   firebase.auth().onAuthStateChanged(async u => {
-    S.user = u; S.plan = null;
-    if (!u) { vLogin(); return; }
+    S.user = u; S.plan = null; S.role = null;
+    const jid = joinId();
+    if (!u) { jid ? vJoin() : vLogin(); return; }
     $('#app').innerHTML = '<div class="card">טוען…</div>';
+    let me = null;
+    try { me = await fsReq('GET', 'admins/' + u.uid); } catch(e) { vNoAccess(u, 'לא הצלחתי לבדוק הרשאה: ' + esc(e.message)); return; }
+    if (!me && jid) {
+      try { await joinWith(jid, u); me = await fsReq('GET', 'admins/' + u.uid); }
+      catch(e) { clearJoin(); vNoAccess(u, 'קישור ההזמנה לא תקף: פג תוקפו, כבר השתמשו בו, או שבוטל.'); return; }
+    }
+    if (!me) { vNoAccess(u); return; }
+    if (jid) clearJoin();
+    S.role = me.fields && me.fields.role ? fromV(me.fields.role) : 'member';
     try { await loadYear(S.year); render(); }
-    catch(e) { $('#app').innerHTML = `<div class="card"><b class="bad">אין הרשאה לנתוני התקציב.</b><div class="muted">המשתמש ${esc(u.email)} עוד לא נוסף לרשימת המורשים.</div><button data-act="logout">יציאה</button></div>`; }
+    catch(e) { vNoAccess(u, 'טעינת התקציב נכשלה: ' + esc(e.message)); }
   });
 }
 start();
