@@ -644,7 +644,10 @@ async function start() {
     await loadScript(FB + 'firebase-app-compat.js');
     await Promise.all([loadScript(FB + 'firebase-auth-compat.js'), loadScript(FB + 'firebase-firestore-compat.js')]);
   } catch(e) { $('#app').innerHTML = `<div class="card bad">${esc(e.message)}</div>`; return; }
-  firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); Store = Cloud;
+  firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore();
+  // חיבור "רגיל" במקום ערוץ זורם — הסינון חוסם את הערוץ הזורם (כמו בניהול מוסד)
+  try { db.settings({ experimentalForceLongPolling: true, merge: true }); } catch(e) {}
+  Store = Cloud;
   firebase.auth().onAuthStateChanged(async u => {
     S.user = u; S.plan = null;
     if (!u) { vLogin(); return; }
