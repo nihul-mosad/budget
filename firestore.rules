@@ -38,6 +38,25 @@ service cloud.firestore {
       match /{kind}/{id} { allow read, write: if allowed() && kind in ['exp', 'inc', 'tr']; }
     }
     match /ph/{id} { allow read, write: if allowed() && (request.resource == null || request.resource.size() < 1000000); }
+    // ---- מבצע חנוכה (אתר נפרד: nihul-mosad.github.io/hanuka/) ----
+    // הורים (בלי כניסה) יכולים רק להוסיף: מסמך קטן (שם + תמונה מוקטנת) והתמונה המלאה, יחד ובאותה פעולה.
+    // רק מנהל ראשי רואה ומוחק.
+    match /hanuka/{id} {
+      allow read, delete: if owner();
+      allow create: if request.resource.data.keys().hasOnly(['name', 'cls', 'th', 't'])
+        && request.resource.data.keys().hasAll(['name', 'th', 't'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && (!('cls' in request.resource.data) || (request.resource.data.cls is string && request.resource.data.cls.size() <= 30))
+        && request.resource.data.th is string && request.resource.data.th.size() < 60000
+        && request.resource.data.t == request.time
+        && existsAfter(/databases/$(database)/documents/hanukaImg/$(id));
+    }
+    match /hanukaImg/{id} {
+      allow read, delete: if owner();
+      allow create: if request.resource.data.keys().hasOnly(['img'])
+        && request.resource.data.img is string && request.resource.data.img.size() < 950000
+        && existsAfter(/databases/$(database)/documents/hanuka/$(id));
+    }
     match /{other=**} { allow read, write: if false; }
   }
 }
