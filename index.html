@@ -97,7 +97,8 @@ const DEFAULT_CATS = [
 ];
 const DOCS = ['חשבונית מס','חשבונית מס-קבלה','קבלה','ללא מסמך'];
 const PAYS = ['קופה קטנה','אשראי','העברה בנקאית','צ׳ק','הוראת קבע','מזומן מהכיס (מגיע החזר)'];
-const INC_SRC = ['הקצבת משרד החינוך','הקצבת הרשות המקומית','תשלומי הורים','תרומה','אחר'];
+const DEFAULT_INC_SRC = ['מוסדות חב״ד עפולה'];
+const incSources = () => (S.plan && S.plan.rules.incSrc && S.plan.rules.incSrc.length) ? S.plan.rules.incSrc : DEFAULT_INC_SRC;
 
 /* ---------- עזרים ---------- */
 const $ = s => document.querySelector(s);
@@ -444,7 +445,8 @@ function vInc() {
   return `<div class="row sp"><h2 style="margin:0;font-size:24px">הכנסות שהתקבלו · ${hebYear(S.year)}</h2><b style="font-size:20px">${money(tot)}</b></div>
   <div class="card"><h2>רישום הכנסה</h2><form id="incF" class="form">
     <label>תאריך<input type="date" name="date" value="${today()}" required></label>
-    <label>מקור<select name="src">${INC_SRC.map(s => `<option>${s}</option>`).join('')}</select></label>
+    ${incSources().length === 1 ? `<label>מקור<input value="${esc(incSources()[0])}" disabled><input type="hidden" name="src" value="${esc(incSources()[0])}"></label>`
+      : `<label>מקור<select name="src">${incSources().map(s => `<option>${esc(s)}</option>`).join('')}</select></label>`}
     <label>סכום<input name="amount" inputmode="decimal" required></label>
     <label>אסמכתא / מספר קבלה<input name="ref"></label>
     <label>מיועד ל (לא חובה)<select name="for"><option value="">כללי</option>${cats().map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
@@ -467,6 +469,7 @@ function vSet() {
     <label>יתרה שלא נוצלה<select name="rollover"><option value="1" ${R.rollover ? 'selected' : ''}>עוברת לחודש הבא</option><option value="0" ${!R.rollover ? 'selected' : ''}>לא עוברת</option></select></label>
     <label>הוצאה שדורשת אישור מנהל, מעל<input name="approve" value="${num(R.approve)}" inputmode="decimal"></label>
     <label>תקרת קופה קטנה<input name="petty" value="${num(R.petty)}" inputmode="decimal"></label>
+    <label>מקורות הכנסה (מופרדים בפסיק)<input name="incSrc" value="${esc(incSources().join(', '))}"></label>
     <div style="align-self:end"><button class="pri">שמירה</button></div></form></div>
   <div class="card"><h2>קופה קטנה</h2>
     <div>יצא מהקופה ${R.pettyAt ? 'מאז המילוי האחרון (' + esc(R.pettyAt.slice(0, 10)) + ')' : 'מתחילת השנה'}: <b>${money(pettySince)}</b> מתוך תקרה של ${money(R.petty)}.
@@ -588,7 +591,7 @@ document.addEventListener('submit', async ev => {
       if (!tr.amount) { alert('צריך לכתוב סכום.'); return; }
       await Store.put(S.year, 'tr', tr); S.tr[tr.id] = tr; render();
     } else if (f.id === 'rulesF') {
-      Object.assign(S.plan.rules, { rollover: F.rollover === '1', approve: num(F.approve), petty: num(F.petty) }); await persistPlan(); render();
+      Object.assign(S.plan.rules, { rollover: F.rollover === '1', approve: num(F.approve), petty: num(F.petty), incSrc: F.incSrc.split(',').map(s => s.trim()).filter(Boolean) }); await persistPlan(); render();
     } else if (f.id === 'loginF') {
       $('#loginErr').textContent = '';
       await firebase.auth().signInWithEmailAndPassword(F.email.trim(), F.pass);
