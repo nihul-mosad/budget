@@ -1,0 +1,18 @@
+rules_version = '2';
+// חוקי אבטחה לפרויקט Firebase של התקציב בלבד (פרויקט נפרד מניהול מוסד).
+// רק משתמשים שהמסמך שלהם קיים ב-/admins/{uid} יכולים לקרוא ולכתוב.
+// את המסמכים ב-admins מוסיפים ידנית במסוף Firebase (אין אפשרות להוסיף מהאתר).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    match /admins/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }
+    match /y/{year} {
+      allow read, write: if allowed();
+      match /{kind}/{id} { allow read, write: if allowed() && kind in ['exp', 'inc', 'tr']; }
+    }
+    match /ph/{id} { allow read, write: if allowed() && (request.resource == null || request.resource.size() < 1000000); }
+    match /{other=**} { allow read, write: if false; }
+  }
+}
