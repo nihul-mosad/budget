@@ -6,64 +6,137 @@
 <meta name="robots" content="noindex, nofollow">
 <title>תקציב המוסד</title>
 <style>
+@font-face{font-family:'Noto Sans Hebrew';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/noto-sans-hebrew-hebrew.woff2) format('woff2');unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:'Noto Sans Hebrew';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/noto-sans-hebrew-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+:root{--navy:#16205A;--navy2:#222D6E;--ink:#1A2347;--sub:#5A6485;--line:#E3E7F0;--bg:#F3F5FA;--soft:#F7F8FC;--blue:#2F5BD3;--blueS:#E9EFFC;--ok:#1E7A4F;--okS:#E6F4EC;--warn:#A85D00;--warnS:#FFF3E0;--bad:#B42318;--badS:#FDECEA;--side:248px}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,"Segoe UI",sans-serif;background:#F2F4F9;color:#1A2357;font-size:15px}
-a{color:#1A2357}
-header{background:#1A2357;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-header h1{margin:0;font-size:20px}
-nav{display:flex;flex-wrap:wrap;gap:4px}
-nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}
-nav a.on{background:rgba(255,255,255,.18)}
-main{max-width:1200px;margin:0 auto;padding:18px 14px 60px;display:flex;flex-direction:column;gap:16px}
-.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(26,35,87,.08)}
+html,body{direction:rtl}
+body{margin:0;font-family:'Noto Sans Hebrew',Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+/* ---- מבנה: תפריט צד מימין + אזור תוכן ---- */
+.shell{display:flex;min-height:100vh}
+#side{width:var(--side);flex:none;background:var(--navy);color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:18px 14px;gap:6px;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:8px}
+.brand .lg{width:38px;height:38px;border-radius:10px;background:#fff;color:var(--navy);display:grid;place-items:center;flex:none}
+.brand b{display:block;font-size:17px;line-height:1.2}.brand span{font-size:12.5px;opacity:.75}
+#nav{display:flex;flex-direction:column;gap:2px;flex:1;overflow:auto}
+#nav a,.navb{display:flex;align-items:center;gap:12px;color:#D9DEF2;padding:10px 12px;border-radius:10px;font-weight:600;font-size:15px;text-decoration:none;border:0;background:none;width:100%;cursor:pointer;font-family:inherit;min-height:0}
+#nav a:hover,.navb:hover{background:rgba(255,255,255,.08);color:#fff;text-decoration:none}
+#nav a.on{background:#fff;color:var(--navy)}
+#nav a.on svg{color:var(--blue)}
+#nav .sep{height:1px;background:rgba(255,255,255,.12);margin:8px 4px}
+#nav .newb{background:var(--blue);color:#fff;justify-content:center;margin:2px 0 10px;padding:11px}
+#nav .newb:hover{background:#3D68E0}
+#nav .newb.on{background:#fff;color:var(--navy)}
+.ico{width:20px;height:20px;flex:none}
+.who{border-top:1px solid rgba(255,255,255,.12);padding:12px 8px 0;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.who .em{opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}
+.who .navb{padding:8px 10px;font-size:14px}
+.body{flex:1;min-width:0;display:flex;flex-direction:column}
+#mtop{display:none}
+main{width:100%;max-width:1280px;margin:0 auto;padding:26px 28px 70px;display:flex;flex-direction:column;gap:18px}
+body.noshell #side,body.noshell #mtop{display:none!important}
+body.noshell main{max-width:460px;padding-top:8vh}
+.auth-brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:6px;color:var(--navy)}
+.auth-brand .lg{width:54px;height:54px;border-radius:14px;background:var(--navy);color:#fff;display:grid;place-items:center}
+.auth-brand b{font-size:22px}
+/* ---- כותרת עמוד ---- */
+.ph{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.pt{margin:0;font-size:25px;font-weight:800;letter-spacing:-.2px;color:var(--ink)}
+.crumb{font-size:13px;color:var(--sub)}
+/* ---- כרטיסים ---- */
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 1px 2px rgba(22,32,90,.04)}
+.card>h2:first-child,.card>.row:first-child h2{margin-top:0}
+h2{margin:0 0 10px;font-size:17px;font-weight:700;color:var(--ink)}
+h3{font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .sp{justify-content:space-between}
-.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.kpi small{display:block;color:#4A5578;font-size:13px}.kpi b{font-size:24px}.kpi span{font-size:12px;color:#4A5578}
-h2{margin:0 0 8px;font-size:19px}
-.muted{color:#4A5578;font-size:13px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.kpi{position:relative;padding:16px 18px 16px 18px;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0 0 auto auto;width:4px;height:100%;background:var(--blue)}
+.grid4 .kpi:nth-child(2)::before{background:var(--ok)}.grid4 .kpi:nth-child(3)::before{background:var(--warn)}.grid4 .kpi:nth-child(4)::before{background:var(--navy)}
+.kpi small{display:block;color:var(--sub);font-size:13px;font-weight:600;margin-bottom:4px}
+.kpi b{display:block;font-size:26px;font-weight:800;letter-spacing:-.3px;line-height:1.25}
+.kpi span{font-size:12.5px;color:var(--sub)}
+.muted{color:var(--sub);font-size:13px}
 .scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-th{text-align:right;color:#4A5578;font-size:12px;font-weight:600;padding:8px 6px}
-td{padding:10px 6px;border-top:1px solid #E6E9F2;vertical-align:middle}
-tr.tot td{border-top:2px solid #1A2357;font-weight:800}
-tr.click{cursor:pointer}tr.click:hover{background:#F7F8FC}
-tr.cancel td{color:#8A94B8;text-decoration:line-through}
-.bar{flex:1;height:10px;background:#E6E9F2;border-radius:5px;overflow:hidden;min-width:80px}
-.bar i{display:block;height:100%;border-radius:5px}
-.ok{color:#1F5FBF}.warn{color:#B86A00}.bad{color:#B42318}
-.bg-ok{background:#1F5FBF}.bg-warn{background:#B86A00}.bg-bad{background:#B42318}
-button,.btn{font:inherit;min-height:42px;padding:0 14px;border-radius:10px;border:1px solid #D5DAE8;background:#fff;color:#1A2357;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.pri{background:#1A2357;color:#fff;border-color:#1A2357}
-.danger{color:#B42318;border-color:#F0C4C0}
-.sm{min-height:32px;padding:0 10px;font-size:13px}
-.chip{min-height:34px;border-radius:17px;font-size:13px}
-.chip.on{background:#1A2357;color:#fff;border-color:#1A2357}
-input,select,textarea{font:inherit;padding:9px 10px;border:1px solid #D5DAE8;border-radius:9px;background:#fff;color:#1A2357;width:100%}
-label{font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:4px}
-.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
-.note{border-radius:10px;padding:10px 12px;font-size:14px}
-.note.w{background:#FFF4E0;color:#7A4500}.note.b{background:#FDECEA;color:#8A1C13}.note.i{background:#E8EEFB;color:#1A2357}
-.cell{width:72px;padding:6px;text-align:center;font-size:13px}
-.big{font-size:32px;font-weight:800;text-align:center}
+/* ---- טבלאות ---- */
+table{width:100%;border-collapse:separate;border-spacing:0}
+th{text-align:right;color:var(--sub);font-size:12.5px;font-weight:700;padding:10px 10px;background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child{border-radius:0 8px 8px 0}th:last-child{border-radius:8px 0 0 8px}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:right}
+tbody tr:last-child td{border-bottom:0}
+tr.tot td{border-top:2px solid var(--navy);border-bottom:0;font-weight:800;background:#FAFBFE}
+tr.click{cursor:pointer}tr.click:hover td{background:#F5F7FD}
+tr.cancel td{color:#98A0BC;text-decoration:line-through}
+.bar{flex:1;height:8px;background:#E8EBF3;border-radius:4px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;border-radius:4px;margin-inline-start:0}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.bg-ok{background:var(--blue)}.bg-warn{background:#E08A00}.bg-bad{background:var(--bad)}
+/* ---- כפתורים וטפסים ---- */
+button,.btn{font:inherit;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid #D3D9E8;background:#fff;color:var(--ink);font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
+button:hover,.btn:hover{background:var(--soft);border-color:#B9C2DA;text-decoration:none}
+.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pri:hover{background:var(--navy2);border-color:var(--navy2)}
+.danger{color:var(--bad);border-color:#F0C4C0}.danger:hover{background:var(--badS);border-color:#E8A9A3}
+.sm{min-height:32px;padding:0 11px;font-size:13px;border-radius:8px}
+.chip{min-height:32px;border-radius:16px;font-size:13px;padding:0 13px}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+input,select,textarea{font:inherit;padding:9px 11px;border:1px solid #D3D9E8;border-radius:9px;background:#fff;color:var(--ink);width:100%;min-height:40px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,91,211,.15)}
+input:disabled{background:var(--soft);color:var(--sub)}
+button:focus-visible,.btn:focus-visible,#nav a:focus-visible{outline:3px solid rgba(47,91,211,.45);outline-offset:2px}
+label{font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:5px;color:#333C5E}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.note{border-radius:10px;padding:10px 14px;font-size:14px;border:1px solid transparent}
+.note.w{background:var(--warnS);color:#7A4500;border-color:#F6DDB4}.note.b{background:var(--badS);color:#8A1C13;border-color:#F3C6C1}.note.i{background:var(--blueS);color:#1D3A8A;border-color:#D3DEF8}
+.cell{width:74px;padding:6px;text-align:center;font-size:13px;min-height:34px}
+.big{font-size:34px;font-weight:800;text-align:center;min-height:64px}
+.mp{display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid #D3D9E8;border-radius:10px;padding:3px}
+.mp button{border:0;min-height:32px;width:34px;padding:0;font-size:18px}
+.mp b{padding:0 10px;min-width:118px;text-align:center}
 .mbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end}
-.mbars div.c{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}
-.mbars .h{height:110px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
-.mbars .h i{width:40%;border-radius:3px 3px 0 0;display:block}
-#demo{background:#FFF4E0;color:#7A4500;text-align:center;padding:6px;font-size:13px}
-.modal{position:fixed;inset:0;background:rgba(10,15,40,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.mbars div.c{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--sub)}
+.mbars .h{height:120px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.mbars .h i{width:38%;border-radius:3px 3px 0 0;display:block}
+#demo{background:var(--warnS);color:#7A4500;text-align:center;padding:6px;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(10,15,40,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .modal img{max-width:100%;max-height:85vh;border-radius:8px;background:#fff}
-@media print{header,nav,button,.btn,#demo{display:none!important}body{background:#fff}.card{box-shadow:none}}
+#scrim{display:none}
+/* ---- טלפון / מסך צר: התפריט נפתח מהצד ---- */
+@media (max-width:900px){
+  #side{position:fixed;top:0;right:0;transform:translateX(105%);transition:transform .2s;box-shadow:-8px 0 30px rgba(0,0,0,.25)}
+  body.menu #side{transform:none}
+  body.menu #scrim{display:block;position:fixed;inset:0;background:rgba(10,15,40,.45);z-index:15}
+  #mtop{display:flex;align-items:center;gap:10px;background:var(--navy);color:#fff;padding:10px 14px;position:sticky;top:0;z-index:10}
+  #mtop button{background:none;border:0;color:#fff;min-height:40px;width:40px;padding:0}
+  #mtop b{font-size:17px;flex:1}
+  #mtop a{background:var(--blue);color:#fff;border-radius:9px;padding:7px 12px;font-weight:700;font-size:14px}
+  main{padding:16px 12px 60px;gap:14px}
+  .pt{font-size:21px}
+  .grid4{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{padding:12px 14px}.kpi b{font-size:19px}.kpi small{font-size:12px}
+  .card{padding:14px}
+}
+@media print{#side,#mtop,button,.btn,#demo{display:none!important}body{background:#fff}.card{box-shadow:none}main{padding:0}}
 </style>
 </head>
 <body>
 <div id="demo" hidden>מצב ניסיון: הנתונים נשמרים רק בדפדפן הזה. לחיבור לענן ראו README.</div>
-<header>
-  <h1>תקציב המוסד <span id="yl" style="font-weight:400;font-size:15px"></span></h1>
-  <nav id="nav"></nav>
-</header>
-<main id="app"><div class="card">טוען…</div></main>
+<div class="shell">
+  <aside id="side" aria-label="תפריט ראשי">
+    <div class="brand"><div class="lg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></div>
+      <div><b>תקציב המוסד</b><span id="yl"></span></div></div>
+    <nav id="nav"></nav>
+    <div class="who" id="who"></div>
+  </aside>
+  <div id="scrim" data-act="menuClose"></div>
+  <div class="body">
+    <div id="mtop"><button data-act="menu" aria-label="פתיחת התפריט"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><b>תקציב המוסד</b><a href="#new">+ הוצאה</a></div>
+    <main id="app"><div class="card">טוען…</div></main>
+  </div>
+</div>
 
 <script>
 /* =====================================================================
@@ -112,7 +185,8 @@ const incSources = () => (S.plan && S.plan.rules.incSrc && S.plan.rules.incSrc.l
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[^\d.\-]/g,'')); return isFinite(n) ? n : 0; };
-const money = n => (n < 0 ? '−' : '') + '₪' + Math.abs(Math.round(n)).toLocaleString('en-US');
+// ⁦…⁩ = בידוד משמאל לימין, כדי שהמינוס יופיע צמוד לסכום ולא בצד השני בעברית
+const money = n => '⁦' + (n < 0 ? '−' : '') + '₪' + Math.abs(Math.round(n)).toLocaleString('en-US') + '⁩';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 const schoolYearOf = d => { d = new Date(d); return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; };
@@ -264,7 +338,7 @@ async function loadYear(y) {
   S.exp = (d && d.exp) || {}; S.inc = (d && d.inc) || {}; S.tr = (d && d.tr) || {};
   if (!d || !d.plan) await Store.savePlan(y, S.plan);
   const m = monthIdx(today(), y); S.month = Math.max(0, Math.min(11, m));
-  $('#yl').textContent = '· ' + hebYear(y) + ' (' + y + '–' + (y+1) + ')';
+  $('#yl').textContent = 'שנת ' + hebYear(y) + ' · ' + y + '–' + (y+1);
 }
 
 /* ---------- חישובים ---------- */
@@ -296,7 +370,18 @@ const missingDoc = e => !e.canceled && (!e.photo || e.docType === 'ללא מסמ
 const refundDue = e => !e.canceled && e.refund && !e.refunded;
 
 /* ---------- ניווט ---------- */
-const TABS = [['dash','לוח'],['new','+ הוצאה'],['exp','כל ההוצאות'],['plan','תכנון שנתי'],['inc','הכנסות'],['set','הגדרות']];
+const TABS = [['dash','לוח בקרה'],['exp','הוצאות'],['inc','הכנסות'],['plan','תכנון שנתי'],['set','הגדרות']];
+const ICO = {
+  dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  exp: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  inc: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12.5h2M2 10h20"/>',
+  plan: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M14 13h3M7 17h3"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  new: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  out: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l-5-5 5-5M5 12h11"/>'
+};
+const ico = k => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
+function navActive(v) { return v === 'cat' ? 'dash' : v === 'edit' ? 'exp' : v; }
 function route() { const h = location.hash.slice(1).split('/'); return { v: h[0] || 'dash', a: decodeURIComponent(h[1] || '') }; }
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
 window.addEventListener('hashchange', () => render());
@@ -304,7 +389,12 @@ window.addEventListener('hashchange', () => render());
 function render() {
   if (!S.plan) return;
   const r = route();
-  $('#nav').innerHTML = TABS.map(([k, t]) => `<a href="#${k}" class="${r.v === k || (k === 'dash' && r.v === 'cat') ? 'on' : ''}">${t}</a>`).join('') + (S.user ? `<a href="#" data-act="logout">יציאה</a>` : '');
+  const act = navActive(r.v);
+  document.body.classList.remove('noshell', 'menu');
+  $('#nav').innerHTML = `<a href="#new" class="newb ${act === 'new' ? 'on' : ''}">${ico('new')}הוצאה חדשה</a>`
+    + TABS.map(([k, t]) => `<a href="#${k}" class="${act === k ? 'on' : ''}" ${act === k ? 'aria-current="page"' : ''}>${ico(k)}${t}</a>`).join('');
+  $('#who').innerHTML = S.user ? `<div class="em" title="${esc(S.user.email)}">${esc(S.user.email)}</div><div class="muted" style="color:#AEB6D6">${S.role === 'owner' ? 'מנהל ראשי' : 'משתמש'}</div>
+    <button class="navb" data-act="logout">${ico('out')}יציאה</button>` : '';
   const V = { dash: vDash, cat: vCat, new: vEntry, edit: vEntry, exp: vAll, plan: vPlan, inc: vInc, set: vSet }[r.v] || vDash;
   $('#app').innerHTML = V(r.a);
   window.scrollTo(0, 0);
@@ -312,10 +402,10 @@ function render() {
 }
 
 function monthPicker() {
-  return `<div class="row" style="gap:4px;background:#fff;border:1px solid #D5DAE8;border-radius:10px;padding:3px">
-    <button class="sm" style="border:0" data-act="mon" data-d="-1" aria-label="חודש קודם">›</button>
-    <b style="padding:0 8px">${GMON[S.month]} ${S.year + (S.month >= 4 ? 1 : 0)}</b>
-    <button class="sm" style="border:0" data-act="mon" data-d="1" aria-label="חודש הבא">‹</button></div>`;
+  return `<div class="mp">
+    <button data-act="mon" data-d="-1" aria-label="חודש קודם" ${S.month <= 0 ? 'disabled' : ''}>›</button>
+    <b>${GMON[S.month]} ${S.year + (S.month >= 4 ? 1 : 0)}</b>
+    <button data-act="mon" data-d="1" aria-label="חודש הבא" ${S.month >= 11 ? 'disabled' : ''}>‹</button></div>`;
 }
 
 /* ---------- מסך: לוח ---------- */
@@ -340,7 +430,7 @@ function vDash() {
   const miss = activeExp().filter(missingDoc).length, ref = activeExp().filter(refundDue);
   const incBy = {}; Object.values(S.inc).forEach(i => incBy[i.src] = (incBy[i.src] || 0) + num(i.amount));
   return `
-  <div class="row sp"><h2 style="margin:0;font-size:24px">לוח התקציב</h2>
+  <div class="ph"><h2 class="pt">לוח בקרה</h2>
     <div class="row">${monthPicker()}<button data-act="xlsx">ייצוא לאקסל</button><a class="btn pri" href="#new">+ הוצאה חדשה</a></div></div>
   <div class="grid4">
     <div class="card kpi"><small>תקציב שנתי מתוכנן</small><b>${money(totPlanYear)}</b><span>${cats().length} קטגוריות</span></div>
@@ -406,7 +496,7 @@ function vCat(id) {
   const max = Math.max(1, ...GMON.map((_, k) => Math.max(planM(c, k), spent(c.id, k))));
   const trs = Object.values(S.tr).filter(t => t.month === m && (t.to === c.id || t.from === c.id));
   return `
-  <div class="row sp"><div><a href="#dash" class="muted">› ללוח</a><h2 style="margin:0;font-size:24px">${esc(c.name)}</h2></div>
+  <div class="ph"><div><a href="#dash" class="crumb">לוח בקרה ›</a><h2 class="pt">${esc(c.name)}</h2></div>
     <div class="row">${monthPicker()}<button data-act="trOpen" data-id="${esc(c.id)}">העברה בין קטגוריות</button><a class="btn pri" href="#new" data-act="preset" data-id="${esc(c.id)}">+ הוצאה</a></div></div>
   <div class="grid4">
     <div class="card kpi"><small>תקציב החודש</small><b>${money(x.avail)}</b><span>${money(x.plan)} תכנון${x.carry ? ' · ' + money(x.carry) + ' מחודשים קודמים' : ''}${x.tr ? ' · ' + money(x.tr) + ' העברות' : ''}</span></div>
@@ -439,8 +529,8 @@ function vEntry(id) {
   S.presetCat = null; S.entryCat = e.cat; S.entryPhoto = null;
   const stores = [...new Set(Object.values(S.exp).map(x => x.store).filter(Boolean))];
   const whos = [...new Set(Object.values(S.exp).map(x => x.who).filter(Boolean))];
-  return `<div class="card" style="max-width:720px;width:100%;margin:0 auto">
-  <h2>${ed ? 'עריכת הוצאה' : 'הוצאה חדשה'}</h2>
+  return `<div class="ph" style="max-width:760px;width:100%;margin:0 auto"><h2 class="pt">${ed ? 'עריכת הוצאה' : 'הוצאה חדשה'}</h2></div>
+  <div class="card" style="max-width:760px;width:100%;margin:0 auto">
   <form id="expF" style="display:flex;flex-direction:column;gap:14px">
     <label>סכום כולל מע״מ<input name="amount" class="big" inputmode="decimal" required value="${esc(e.amount)}" autocomplete="off"></label>
     <div><div style="font-size:13px;font-weight:700;margin-bottom:6px">קטגוריה</div>
@@ -500,7 +590,7 @@ function vAll() {
   if (S.allMonth !== '' && S.allMonth != null) list = list.filter(e => monthIdx(e.date, S.year) === +S.allMonth);
   if (S.q) { const q = S.q.toLowerCase(); list = list.filter(e => [e.store, e.item, e.docNo, e.who, e.note].join(' ').toLowerCase().includes(q)); }
   list = applyFilter(list);
-  return `<div class="row sp"><h2 style="margin:0;font-size:24px">כל ההוצאות · ${hebYear(S.year)}</h2><div class="row"><button data-act="xlsx">ייצוא לאקסל</button><a class="btn pri" href="#new">+ הוצאה</a></div></div>
+  return `<div class="ph"><h2 class="pt">הוצאות · ${hebYear(S.year)}</h2><div class="row"><button data-act="xlsx">ייצוא לאקסל</button><a class="btn pri" href="#new">+ הוצאה</a></div></div>
   <div class="card"><div class="row" style="margin-bottom:10px">
     <select id="fCat" style="width:auto"><option value="">כל הקטגוריות</option>${cats().map(c => `<option value="${esc(c.id)}" ${S.allCat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
     <select id="fMon" style="width:auto"><option value="">כל החודשים</option>${GMON.map((g, k) => `<option value="${k}" ${String(S.allMonth) === String(k) ? 'selected' : ''}>${g}</option>`).join('')}</select>
@@ -522,7 +612,7 @@ function vPlan() {
   }).join('');
   const total = cats().reduce((a, c) => a + yearPlan(c), 0);
   const colTot = GMON.map((_, k) => cats().reduce((a, c) => a + (c.profile === 'reserve' ? 0 : num((c.months || [])[k])), 0));
-  return `<div class="row sp"><div><h2 style="margin:0;font-size:24px">תכנון שנתי · ${hebYear(S.year)}</h2><div class="muted">כותבים סכום שנתי ובוחרים סוג פריסה, ואז "פריסה מחדש". כל תא ניתן לעריכה ידנית. השינויים נשמרים אוטומטית.</div></div>
+  return `<div class="ph"><div><h2 class="pt">תכנון שנתי · ${hebYear(S.year)}</h2><div class="muted">כותבים סכום שנתי ובוחרים סוג פריסה, ואז "פריסה מחדש". כל תא ניתן לעריכה ידנית. השינויים נשמרים אוטומטית.</div></div>
     <div class="row"><button data-act="copyPrev">העתקה משנה קודמת</button><button data-act="addCat">+ קטגוריה</button></div></div>
   <div class="card scroll"><table style="min-width:1500px"><thead><tr><th>קטגוריה</th><th>לשנה</th><th>פריסה</th>${GMON.map(g => `<th style="text-align:center">${g}</th>`).join('')}<th>סה״כ</th></tr></thead>
   <tbody>${rows}<tr class="tot"><td>סה״כ</td><td>${money(total)}</td><td></td>${colTot.map(v => `<td style="text-align:center;font-size:13px">${Math.round(v).toLocaleString('en-US')}</td>`).join('')}<td>${money(total)}</td></tr></tbody></table>
@@ -533,7 +623,7 @@ function vPlan() {
 function vInc() {
   const list = Object.values(S.inc).sort((a, b) => b.date.localeCompare(a.date));
   const tot = list.reduce((a, i) => a + num(i.amount), 0);
-  return `<div class="row sp"><h2 style="margin:0;font-size:24px">הכנסות שהתקבלו · ${hebYear(S.year)}</h2><b style="font-size:20px">${money(tot)}</b></div>
+  return `<div class="ph"><h2 class="pt">הכנסות שהתקבלו · ${hebYear(S.year)}</h2><b style="font-size:20px">${money(tot)}</b></div>
   <div class="card"><h2>רישום הכנסה</h2><form id="incF" class="form">
     <label>תאריך<input type="date" name="date" value="${today()}" required></label>
     ${incSources().length === 1 ? `<label>מקור<input value="${esc(incSources()[0])}" disabled><input type="hidden" name="src" value="${esc(incSources()[0])}"></label>`
@@ -554,7 +644,7 @@ function vSet() {
   const R = S.plan.rules;
   const pettySince = activeExp().filter(e => e.pay === 'קופה קטנה' && (!R.pettyAt || (e.created || '') >= R.pettyAt)).reduce((a, e) => a + num(e.amount), 0);
   const y0 = schoolYearOf(new Date());
-  return `<h2 style="margin:0;font-size:24px">הגדרות</h2>
+  return `<div class="ph"><h2 class="pt">הגדרות</h2></div>
   <div class="card"><h2>שנת תקציב</h2><div class="row">${[y0 - 1, y0, y0 + 1].map(y => `<button class="${y === S.year ? 'pri' : ''}" data-act="year" data-y="${y}">${hebYear(y)} (${y}–${y + 1})</button>`).join('')}</div></div>
   <div class="card"><h2>כללי עבודה</h2><form id="rulesF" class="form">
     <label>יתרה שלא נוצלה<select name="rollover"><option value="1" ${R.rollover ? 'selected' : ''}>עוברת לחודש הבא</option><option value="0" ${!R.rollover ? 'selected' : ''}>לא עוברת</option></select></label>
@@ -636,6 +726,8 @@ document.addEventListener('click', async ev => {
   else if (a === 'invDel') { if (!confirm('לבטל את הקישור? מי שיקבל אותו לא יוכל להצטרף.')) return; try { await fsReq('DELETE', 'inv/' + id); loadUsers(); } catch(e) { alert(e.message); } }
   else if (a === 'usrDel') { if (!confirm('להסיר את ' + t.dataset.n + '? הוא לא יוכל יותר לראות את התקציב.')) return; try { await fsReq('DELETE', 'admins/' + id); loadUsers(); } catch(e) { alert(e.message); } }
   else if (a === 'usrRole') { try { await fsReq('PATCH', 'admins/' + id, { fields: { role: toV(t.dataset.r) } }, '?updateMask.fieldPaths=role'); loadUsers(); } catch(e) { alert(e.message); } }
+  else if (a === 'menu') document.body.classList.add('menu');
+  else if (a === 'menuClose') document.body.classList.remove('menu');
   else if (a === 'toLogin') vLogin();
   else if (a === 'toJoin') vJoin();
   else if (a === 'forgot') {
@@ -750,16 +842,16 @@ async function exportXlsx() {
 
 /* ---------- הפעלה ---------- */
 function vLogin() {
-  $('#nav').innerHTML = '';
-  $('#app').innerHTML = `<div class="card" style="max-width:380px;width:100%;margin:40px auto"><h2>כניסה לתקציב</h2>
+  document.body.classList.add('noshell');
+  $('#app').innerHTML = `<div class="auth-brand"><div class="lg"><svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></div><b>תקציב המוסד</b></div><div class="card" style="width:100%"><h2>כניסה לתקציב</h2>
     <form id="loginF" style="display:flex;flex-direction:column;gap:12px"><label>דוא״ל<input name="email" type="email" required autocomplete="username"></label>
     <label>סיסמה<input name="pass" type="password" required autocomplete="current-password"></label><button class="pri">כניסה</button>
     <button type="button" class="sm" style="border:0;background:none;text-decoration:underline" data-act="forgot">שכחתי סיסמה</button>
     ${joinId() ? '<a href="#" data-act="toJoin">אין לי משתמש — הרשמה עם ההזמנה</a>' : ''}<div id="loginErr" class="bad"></div></form></div>`;
 }
 function vJoin() {
-  $('#nav').innerHTML = '';
-  $('#app').innerHTML = `<div class="card" style="max-width:380px;width:100%;margin:40px auto"><h2>הצטרפות לתקציב המוסד</h2>
+  document.body.classList.add('noshell');
+  $('#app').innerHTML = `<div class="auth-brand"><div class="lg"><svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></div><b>תקציב המוסד</b></div><div class="card" style="width:100%"><h2>הצטרפות לתקציב המוסד</h2>
     <div class="muted" style="margin-bottom:10px">הוזמנתם לצפות ולעבוד בתקציב. בחרו סיסמה אישית — רק אתם תדעו אותה.</div>
     <form id="joinF" style="display:flex;flex-direction:column;gap:12px"><label>שם<input name="name" required autocomplete="name"></label>
     <label>דוא״ל<input name="email" type="email" required autocomplete="username"></label>
@@ -768,8 +860,8 @@ function vJoin() {
     <button class="pri">הצטרפות</button><a href="#" data-act="toLogin">כבר יש לי משתמש — כניסה</a><div id="loginErr" class="bad"></div></form></div>`;
 }
 function vNoAccess(u, msg) {
-  $('#nav').innerHTML = '';
-  $('#app').innerHTML = `<div class="card"><b class="bad">${msg || 'אין הרשאה לנתוני התקציב.'}</b><div class="muted">המשתמש ${esc(u.email)} עוד לא נוסף לרשימת המורשים. בקשו מהמנהל קישור הזמנה.</div><button data-act="logout">יציאה</button></div>`;
+  document.body.classList.add('noshell');
+  $('#app').innerHTML = `<div class="auth-brand"><div class="lg"><svg class="ico" style="width:28px;height:28px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg></div><b>תקציב המוסד</b></div><div class="card"><b class="bad">${msg || 'אין הרשאה לנתוני התקציב.'}</b><div class="muted">המשתמש ${esc(u.email)} עוד לא נוסף לרשימת המורשים. בקשו מהמנהל קישור הזמנה.</div><button data-act="logout">יציאה</button></div>`;
 }
 async function start() {
   if (!FIREBASE_CONFIG) {
