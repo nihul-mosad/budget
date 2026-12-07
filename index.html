@@ -178,8 +178,6 @@ const DEFAULT_CATS = [
 ];
 const DOCS = ['חשבונית מס','חשבונית מס-קבלה','קבלה','ללא מסמך'];
 const PAYS = ['קופה קטנה','אשראי','העברה בנקאית','צ׳ק','הוראת קבע','מזומן מהכיס (מגיע החזר)'];
-const DEFAULT_INC_SRC = ['מוסדות חב״ד עפולה'];
-const incSources = () => (S.plan && S.plan.rules.incSrc && S.plan.rules.incSrc.length) ? S.plan.rules.incSrc : DEFAULT_INC_SRC;
 
 /* ---------- עזרים ---------- */
 const $ = s => document.querySelector(s);
@@ -370,7 +368,7 @@ const missingDoc = e => !e.canceled && (!e.photo || e.docType === 'ללא מסמ
 const refundDue = e => !e.canceled && e.refund && !e.refunded;
 
 /* ---------- ניווט ---------- */
-const TABS = [['dash','לוח בקרה'],['exp','הוצאות'],['inc','הכנסות'],['plan','תכנון שנתי'],['set','הגדרות']];
+const TABS = [['dash','לוח בקרה'],['exp','הוצאות'],['plan','תכנון שנתי'],['set','הגדרות']];
 const ICO = {
   dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
   exp: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
@@ -395,7 +393,7 @@ function render() {
     + TABS.map(([k, t]) => `<a href="#${k}" class="${act === k ? 'on' : ''}" ${act === k ? 'aria-current="page"' : ''}>${ico(k)}${t}</a>`).join('');
   $('#who').innerHTML = S.user ? `<div class="em" title="${esc(S.user.email)}">${esc(S.user.email)}</div><div class="muted" style="color:#AEB6D6">${S.role === 'owner' ? 'מנהל ראשי' : 'משתמש'}</div>
     <button class="navb" data-act="logout">${ico('out')}יציאה</button>` : '';
-  const V = { dash: vDash, cat: vCat, new: vEntry, edit: vEntry, exp: vAll, plan: vPlan, inc: vInc, set: vSet }[r.v] || vDash;
+  const V = { dash: vDash, cat: vCat, new: vEntry, edit: vEntry, exp: vAll, plan: vPlan, set: vSet }[r.v] || vDash;
   $('#app').innerHTML = V(r.a);
   window.scrollTo(0, 0);
   if (r.v === 'set' && S.role === 'owner') loadUsers();
@@ -412,8 +410,11 @@ function monthPicker() {
 function vDash() {
   const m = S.month;
   const totPlanYear = cats().reduce((a, c) => a + yearPlan(c), 0);
-  const totInc = Object.values(S.inc).reduce((a, i) => a + num(i.amount), 0);
   const totSpentAll = activeExp().reduce((a, e) => a + num(e.amount), 0);
+  // עד סוף החודש הנבחר: כמה היה אמור לצאת לפי התכנון מול כמה יצא בפועל
+  let planToM = 0; cats().forEach(c => { if (c.profile !== 'reserve') for (let k = 0; k <= m; k++) planToM += planM(c, k); });
+  let spentToM = 0; cats().forEach(c => spentToM += ytdSpent(c.id, m));
+  const leftYear = totPlanYear - totSpentAll, usedPct = totPlanYear ? Math.round(totSpentAll / totPlanYear * 100) : 0, gap = planToM - spentToM;
   let rows = '', T = { avail: 0, spent: 0, left: 0 };
   cats().forEach(c => {
     const x = catMonth(c, m); T.avail += x.avail; T.spent += x.spent; T.left += x.left;
@@ -428,15 +429,14 @@ function vDash() {
   });
   const recent = activeExp().sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)).slice(0, 6);
   const miss = activeExp().filter(missingDoc).length, ref = activeExp().filter(refundDue);
-  const incBy = {}; Object.values(S.inc).forEach(i => incBy[i.src] = (incBy[i.src] || 0) + num(i.amount));
   return `
   <div class="ph"><h2 class="pt">לוח בקרה</h2>
     <div class="row">${monthPicker()}<button data-act="xlsx">ייצוא לאקסל</button><a class="btn pri" href="#new">+ הוצאה חדשה</a></div></div>
   <div class="grid4">
     <div class="card kpi"><small>תקציב שנתי מתוכנן</small><b>${money(totPlanYear)}</b><span>${cats().length} קטגוריות</span></div>
-    <div class="card kpi"><small>התקבל בפועל עד היום</small><b>${money(totInc)}</b><span>${totPlanYear ? Math.round(totInc / totPlanYear * 100) : 0}% מהתכנון</span></div>
-    <div class="card kpi"><small>יצא מתחילת השנה</small><b>${money(totSpentAll)}</b><span>${activeExp().length} הוצאות</span></div>
-    <div class="card kpi"><small>נשאר ביד (התקבל פחות יצא)</small><b class="${totInc - totSpentAll < 0 ? 'bad' : ''}">${money(totInc - totSpentAll)}</b><span>כסף אמיתי, לא תכנון</span></div>
+    <div class="card kpi"><small>יצא מתחילת השנה</small><b>${money(totSpentAll)}</b><span>${usedPct}% מהתקציב השנתי · ${activeExp().length} הוצאות</span></div>
+    <div class="card kpi"><small>נשאר מהתקציב השנתי</small><b class="${leftYear < 0 ? 'bad' : ''}">${money(leftYear)}</b><span>${leftYear < 0 ? 'חריגה מהתקציב השנתי' : 'תכנון פחות מה שיצא'}</span></div>
+    <div class="card kpi"><small>עד סוף ${GMON[m]} לפי התכנון</small><b>${money(planToM)}</b><span class="${gap < 0 ? 'bad' : ''}">יצא ${money(spentToM)} · ${gap < 0 ? 'חריגה של ' + money(-gap) : 'נשאר ' + money(gap)}</span></div>
   </div>
   <div class="card"><div class="row sp"><h2>${GMON[m]} לפי קטגוריה</h2><span class="muted">לחיצה על שורה פותחת את הפירוט</span></div>
     <div class="scroll"><table style="min-width:760px"><thead><tr><th>קטגוריה</th><th>תקציב לחודש</th><th>יצא</th><th>נשאר</th><th style="width:210px">ניצול</th><th>מתחילת השנה</th></tr></thead>
@@ -444,9 +444,6 @@ function vDash() {
     <div class="row muted" style="margin-top:8px;gap:16px"><span><b class="ok">■</b> עד 80%</span><span><b class="warn">■</b> 80%–100%</span><span><b class="bad">■</b> חריגה</span>
     <span>${S.plan.rules.rollover ? 'יתרה שלא נוצלה עוברת לחודש הבא' : 'יתרות לא עוברות בין חודשים'}</span></div></div>
   <div class="row" style="align-items:stretch">
-    <div class="card" style="flex:1 1 380px"><h2>כסף שהתקבל</h2>
-      ${Object.keys(incBy).length ? Object.entries(incBy).map(([k, v]) => `<div class="row sp" style="padding:6px 0;border-top:1px solid #E6E9F2"><span>${esc(k)}</span><b>${money(v)}</b></div>`).join('') : '<div class="muted">עוד לא נרשמו הכנסות. <a href="#inc">רישום הכנסה</a></div>'}
-    </div>
     <div class="card" style="flex:1 1 380px"><div class="row sp"><h2>הוצאות אחרונות</h2><a href="#exp" class="muted">לכל ההוצאות</a></div>
       ${recent.length ? recent.map(e => `<div class="row sp" style="padding:7px 0;border-top:1px solid #E6E9F2;flex-wrap:nowrap"><div><b>${esc(e.store || '—')}</b> · ${esc(e.item || '')}<div class="muted">${shortDate(e.date)} · ${esc((catById(e.cat) || {}).name || '')} · ${esc(e.docType || '')} ${esc(e.docNo || '')}</div></div><b>${money(num(e.amount))}</b></div>`).join('') : '<div class="muted">עוד אין הוצאות.</div>'}
       ${miss ? `<div class="note w" style="margin-top:8px">${miss} הוצאות בלי צילום או בלי מסמך · <a href="#exp" data-act="filter" data-f="missing">להצגה</a></div>` : ''}
@@ -619,26 +616,6 @@ function vPlan() {
   <div class="muted" style="margin-top:8px">אם הסכום בחודשים שונה מהסכום השנתי, הסכום בעמודה "סה״כ" הוא הקובע.</div></div>`;
 }
 
-/* ---------- מסך: הכנסות ---------- */
-function vInc() {
-  const list = Object.values(S.inc).sort((a, b) => b.date.localeCompare(a.date));
-  const tot = list.reduce((a, i) => a + num(i.amount), 0);
-  return `<div class="ph"><h2 class="pt">הכנסות שהתקבלו · ${hebYear(S.year)}</h2><b style="font-size:20px">${money(tot)}</b></div>
-  <div class="card"><h2>רישום הכנסה</h2><form id="incF" class="form">
-    <label>תאריך<input type="date" name="date" value="${today()}" required></label>
-    ${incSources().length === 1 ? `<label>מקור<input value="${esc(incSources()[0])}" disabled><input type="hidden" name="src" value="${esc(incSources()[0])}"></label>`
-      : `<label>מקור<select name="src">${incSources().map(s => `<option>${esc(s)}</option>`).join('')}</select></label>`}
-    <label>סכום<input name="amount" inputmode="decimal" required></label>
-    <label>אסמכתא / מספר קבלה<input name="ref"></label>
-    <label>מיועד ל (לא חובה)<select name="for"><option value="">כללי</option>${cats().map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
-    <label>הערה<input name="note"></label>
-    <div style="align-self:end"><button class="pri">שמירה</button></div></form></div>
-  <div class="card scroll">${list.length ? `<table style="min-width:700px"><thead><tr><th>תאריך</th><th>מקור</th><th>אסמכתא</th><th>מיועד ל</th><th>הערה</th><th>סכום</th><th></th></tr></thead><tbody>
-    ${list.map(i => `<tr><td>${shortDate(i.date)}<div class="muted">${esc(hebDay(i.date))}</div></td><td><b>${esc(i.src)}</b></td><td>${esc(i.ref || '')}</td><td>${esc((catById(i.for) || {}).name || 'כללי')}</td><td>${esc(i.note || '')}</td><td><b>${money(num(i.amount))}</b></td>
-    <td><button class="sm danger" data-act="incDel" data-id="${esc(i.id)}">מחיקה</button></td></tr>`).join('')}
-    <tr class="tot"><td colspan="5">סה״כ</td><td>${money(tot)}</td><td></td></tr></tbody></table>` : '<div class="muted">עוד לא נרשמו הכנסות.</div>'}</div>`;
-}
-
 /* ---------- מסך: הגדרות ---------- */
 function vSet() {
   const R = S.plan.rules;
@@ -650,7 +627,6 @@ function vSet() {
     <label>יתרה שלא נוצלה<select name="rollover"><option value="1" ${R.rollover ? 'selected' : ''}>עוברת לחודש הבא</option><option value="0" ${!R.rollover ? 'selected' : ''}>לא עוברת</option></select></label>
     <label>הוצאה שדורשת אישור מנהל, מעל<input name="approve" value="${num(R.approve)}" inputmode="decimal"></label>
     <label>תקרת קופה קטנה<input name="petty" value="${num(R.petty)}" inputmode="decimal"></label>
-    <label>מקורות הכנסה (מופרדים בפסיק)<input name="incSrc" value="${esc(incSources().join(', '))}"></label>
     <div style="align-self:end"><button class="pri">שמירה</button></div></form></div>
   <div class="card"><h2>קופה קטנה</h2>
     <div>יצא מהקופה ${R.pettyAt ? 'מאז המילוי האחרון (' + esc(R.pettyAt.slice(0, 10)) + ')' : 'מתחילת השנה'}: <b>${money(pettySince)}</b> מתוך תקרה של ${money(R.petty)}.
@@ -663,7 +639,7 @@ function vSet() {
     <div id="invOut"></div><div id="usersBox" class="muted">טוען…</div></div>` : ''}
   <div class="card"><h2>גיבוי וייצוא</h2><div class="row"><button data-act="xlsx">ייצוא לאקסל (לרואה החשבון)</button><button data-act="backup">גיבוי לקובץ</button>
     <label class="btn" style="font-weight:600">שחזור מגיבוי<input type="file" id="restoreF" accept=".json" hidden></label></div>
-    <div class="muted" style="margin-top:6px">הגיבוי כולל את התכנון, ההוצאות, ההכנסות וההעברות של השנה הנבחרת, בלי הצילומים.</div></div>`;
+    <div class="muted" style="margin-top:6px">הגיבוי כולל את התכנון, ההוצאות וההעברות של השנה הנבחרת, בלי הצילומים.</div></div>`;
 }
 
 /* ---------- פעולות ---------- */
@@ -692,7 +668,6 @@ document.addEventListener('click', async ev => {
   else if (a === 'trOpen') { $('#trBox').innerHTML = trForm(id); }
   else if (a === 'trClose') { $('#trBox').innerHTML = ''; }
   else if (a === 'trDel') { if (!confirm('למחוק את ההעברה?')) return; delete S.tr[id]; await Store.del(S.year, 'tr', id); render(); }
-  else if (a === 'incDel') { if (!confirm('למחוק את ההכנסה?')) return; delete S.inc[id]; await Store.del(S.year, 'inc', id); render(); }
   else if (a === 'spread') { const c = cats()[+t.dataset.i]; c.months = spread(num(c.amt), c.profile); await persistPlan(); render(); }
   else if (a === 'addCat') { const n = prompt('שם הקטגוריה החדשה:'); if (!n) return; cats().splice(cats().length - 1, 0, { id: uid(), name: n, profile: 'flat', amt: 0, months: spread(0, 'flat') }); await persistPlan(); render(); }
   else if (a === 'delCat') {
@@ -789,17 +764,13 @@ document.addEventListener('submit', async ev => {
       await Store.put(S.year, 'exp', e); S.exp[id] = e;
       lsSet('last', { cat: e.cat, pay: e.pay, who: e.who });
       S.editId = null; S.month = m; go('cat/' + e.cat);
-    } else if (f.id === 'incF') {
-      const i = { id: uid(), date: F.date, src: F.src, amount: num(F.amount), ref: F.ref.trim(), for: F.for, note: F.note.trim(), created: new Date().toISOString() };
-      if (!i.amount) { alert('צריך לכתוב סכום.'); return; }
-      await Store.put(S.year, 'inc', i); S.inc[i.id] = i; render();
     } else if (f.id === 'trF') {
       if (F.from === F.to) { alert('צריך לבחור שתי קטגוריות שונות.'); return; }
       const tr = { id: uid(), from: F.from, to: F.to, amount: num(F.amount), reason: F.reason.trim(), month: S.month, created: new Date().toISOString() };
       if (!tr.amount) { alert('צריך לכתוב סכום.'); return; }
       await Store.put(S.year, 'tr', tr); S.tr[tr.id] = tr; render();
     } else if (f.id === 'rulesF') {
-      Object.assign(S.plan.rules, { rollover: F.rollover === '1', approve: num(F.approve), petty: num(F.petty), incSrc: F.incSrc.split(',').map(s => s.trim()).filter(Boolean) }); await persistPlan(); render();
+      Object.assign(S.plan.rules, { rollover: F.rollover === '1', approve: num(F.approve), petty: num(F.petty) }); await persistPlan(); render();
     } else if (f.id === 'joinF') {
       $('#loginErr').textContent = '';
       if (F.pass.length < 6) { $('#loginErr').textContent = 'הסיסמה צריכה להיות לפחות 6 תווים.'; return; }
@@ -833,8 +804,6 @@ async function exportXlsx() {
   const sum = cats().map(c => { const o = { 'קטגוריה': c.name, 'תכנון שנתי': yearPlan(c) }; let s = 0;
     GMON.forEach((g, k) => { const sp = spent(c.id, k); s += sp; o[g + ' תכנון'] = planM(c, k); o[g + ' בפועל'] = sp; }); o['סה״כ בפועל'] = s; o['פער'] = yearPlan(c) - s; return o; });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sum), 'סיכום לפי קטגוריה');
-  const inc = Object.values(S.inc).sort((a, b) => a.date.localeCompare(b.date)).map(i => ({ 'תאריך': i.date, 'מקור': i.src, 'סכום': num(i.amount), 'אסמכתא': i.ref, 'מיועד ל': cn(i.for) || 'כללי', 'הערה': i.note }));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inc.length ? inc : [{ 'תאריך': '' }]), 'הכנסות');
   const tr = Object.values(S.tr).map(t => ({ 'חודש': GMON[t.month], 'מקטגוריה': cn(t.from), 'לקטגוריה': cn(t.to), 'סכום': num(t.amount), 'סיבה': t.reason }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tr.length ? tr : [{ 'חודש': '' }]), 'העברות');
   XLSX.writeFile(wb, 'תקציב-' + hebYear(S.year).replace(/[״"]/g, '') + '-' + today() + '.xlsx');
