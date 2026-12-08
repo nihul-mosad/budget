@@ -162,18 +162,19 @@ const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.m
 const GMON = ['ספטמבר','אוקטובר','נובמבר','דצמבר','ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט'];
 // משקלות לפריסה עונתית (ספטמבר..אוגוסט). אפשר לערוך כל תא אחרי הפריסה.
 const PROFILES = {
-  flat:     {name:'שווה בחודשי הלימודים', w:[1,1,1,1,1,1,1,1,1,1,0.3,0.5]},
+  equal:    {name:'שווה בכל 12 החודשים',  w:[1,1,1,1,1,1,1,1,1,1,1,1]},
+  flat:     {name:'חודשי לימודים (פחות ביולי-אוגוסט)', w:[1,1,1,1,1,1,1,1,1,1,0.3,0.5]},
   events:   {name:'חגים ואירועים',        w:[2,1.5,0.7,2,0.7,0.7,2,1.2,1,1.5,0.2,0.2]},
   cleaning: {name:'ניקיון (פסח, פתיחת שנה)',w:[1.3,1,1,1,1,1,1,2,1,1,0.5,1.5]},
   maint:    {name:'אחזקה (תיקוני קיץ)',   w:[1,1,1,1,1,1,1,1,1,1,1.5,2.5]}
 };
 const DEFAULT_CATS = [
-  ['coffee','קפה וכיבוד לצוות','flat',9600],
+  ['coffee','קפה וכיבוד לצוות','equal',9600],
   ['clean','חומרי ניקיון','cleaning',7200],
   ['events','התוועדויות ואירועים','events',12000],
   ['class','מבצעים בכיתות','events',8400],
   ['maint','אחזקה ומשק בית','maint',15000],
-  ['misc','שונות','flat',4800],
+  ['misc','שונות','equal',4800],
   ['reserve','רזרבה','reserve',3000]
 ];
 const DOCS = ['חשבונית מס','חשבונית מס-קבלה','קבלה','ללא מסמך'];
@@ -203,10 +204,14 @@ const monthIdx = (s, y) => { const d = new Date(s); return (d.getFullYear() - y)
 const shortDate = s => { const p = String(s).split('-'); return p.length === 3 ? p[2] + '/' + p[1] : s; };
 const lsGet = (k, def) => { try { const v = localStorage.getItem(P + k); return v == null ? def : JSON.parse(v); } catch(e) { return def; } };
 const lsSet = (k, v) => localStorage.setItem(P + k, JSON.stringify(v));
+// חלוקה לפי משקלות, בעיגול לעשרות. ההפרש מהעיגול מתחלק בין החודשים (לא נערם על חודש אחד)
 function spread(total, profile) {
-  const w = (PROFILES[profile] || PROFILES.flat).w, sum = w.reduce((a,b) => a+b, 0);
-  const out = w.map(x => Math.round(total * x / sum / 10) * 10);
-  out[out.length-1] += total - out.reduce((a,b) => a+b, 0);
+  const w = (PROFILES[profile] || PROFILES.equal).w, sum = w.reduce((a,b) => a+b, 0);
+  const exact = w.map(x => total * x / sum);
+  const out = exact.map(v => Math.floor(v / 10) * 10);
+  let rest = Math.round((total - out.reduce((a,b) => a+b, 0)) / 10);
+  exact.map((v, k) => [v - out[k], k]).sort((a, b) => b[0] - a[0]).forEach(([, k]) => { if (rest > 0) { out[k] += 10; rest--; } });
+  out[0] += total - out.reduce((a,b) => a+b, 0);
   return out;
 }
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('לא נטען: ' + src)); document.head.appendChild(s); }); }
@@ -669,7 +674,7 @@ document.addEventListener('click', async ev => {
   else if (a === 'trClose') { $('#trBox').innerHTML = ''; }
   else if (a === 'trDel') { if (!confirm('למחוק את ההעברה?')) return; delete S.tr[id]; await Store.del(S.year, 'tr', id); render(); }
   else if (a === 'spread') { const c = cats()[+t.dataset.i]; c.months = spread(num(c.amt), c.profile); await persistPlan(); render(); }
-  else if (a === 'addCat') { const n = prompt('שם הקטגוריה החדשה:'); if (!n) return; cats().splice(cats().length - 1, 0, { id: uid(), name: n, profile: 'flat', amt: 0, months: spread(0, 'flat') }); await persistPlan(); render(); }
+  else if (a === 'addCat') { const n = prompt('שם הקטגוריה החדשה:'); if (!n) return; cats().splice(cats().length - 1, 0, { id: uid(), name: n, profile: 'equal', amt: 0, months: spread(0, 'equal') }); await persistPlan(); render(); }
   else if (a === 'delCat') {
     const c = cats()[+t.dataset.i];
     if (Object.values(S.exp).some(e => e.cat === c.id)) { alert('יש הוצאות בקטגוריה הזו, ולכן אי אפשר למחוק אותה. אפשר לשנות את השם.'); return; }
