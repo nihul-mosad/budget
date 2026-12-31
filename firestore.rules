@@ -60,6 +60,70 @@ service cloud.firestore {
         && request.resource.data.img is string && request.resource.data.img.size() < 950000
         && existsAfter(/databases/$(database)/documents/hanuka/$(id));
     }
+    // ---- אסיפת הורים (אתר נפרד: nihul-mosad.github.io/asefa/) ----
+    // הורים (בלי כניסה), ורק כשההרשמה פתוחה: רואים כיתות, שמות ואילו שעות תפוסות, בלי מי תפס.
+    // מזהה השיבוץ (bk) אקראי ולא מופיע בשום מסמך ציבורי, ורק מי שמחזיק בו יכול לשנות או לבטל.
+    // כל שינוי הוא כתיבה אחת של כל המסמכים יחד, ולכן שעה לא נתפסת פעמיים. רק מנהל ראשי רואה מי נרשם.
+    match /asefa/{m} {
+      function mp() { return /databases/$(database)/documents/asefa/$(m); }
+      function meet() { return get(mp()).data; }
+      function ownP(q) { return /databases/$(database)/documents/asefa/$(m)/own/$(q); }
+      function slotP(q) { return /databases/$(database)/documents/asefa/$(m)/slots/$(q); }
+      function kidP(k) { return /databases/$(database)/documents/asefa/$(m)/kids/$(k); }
+      function bkP(b) { return /databases/$(database)/documents/asefa/$(m)/bk/$(b); }
+      // השעה קיימת, שייכת ללוח של הכיתה, והשיבוץ הזה הוא שמחזיק בה
+      function holds(b, d) {
+        return d.t in meet().times
+          && d.q == meet().cls[d.c].g + '_' + string(d.t)
+          && getAfter(ownP(d.q)).data.b == b;
+      }
+
+      allow get: if owner() || resource.data.open == true;
+      allow list, write: if owner();
+      match /slots/{q} {
+        allow read: if owner() || meet().open == true;
+        allow create: if owner()
+          || (meet().open == true && request.resource.data.keys().hasOnly(['x']) && request.resource.data.x == 1
+              && !exists(ownP(q)) && existsAfter(ownP(q)));
+        allow delete: if owner() || (meet().open == true && !existsAfter(ownP(q)));
+        allow update: if owner();
+      }
+      match /own/{q} {
+        allow read, update: if owner();
+        allow create: if owner()
+          || (meet().open == true && request.resource.data.keys().hasOnly(['b'])
+              && existsAfter(slotP(q)) && getAfter(bkP(request.resource.data.b)).data.q == q);
+        allow delete: if owner()
+          || (meet().open == true && !existsAfter(slotP(q)) && getAfter(bkP(resource.data.b)).data.q != q);
+      }
+      match /kids/{k} {
+        allow read, update: if owner();
+        allow create: if owner()
+          || (meet().open == true && request.resource.data.keys().hasOnly(['b'])
+              && getAfter(bkP(request.resource.data.b)).data.k == k);
+        allow delete: if owner()
+          || (meet().open == true && getAfter(bkP(resource.data.b)).data.q == '');
+      }
+      match /bk/{b} {
+        allow get: if owner() || b.size() >= 20;
+        allow list, delete: if owner();
+        allow create: if owner()
+          || (meet().open == true && b.matches('[A-Za-z0-9]{20,40}')
+              && request.resource.data.keys().hasOnly(['c', 'k', 't', 'q', 'at'])
+              && request.resource.data.at == request.time
+              && request.resource.data.k in meet().cls[request.resource.data.c].k
+              && holds(b, request.resource.data)
+              && getAfter(kidP(request.resource.data.k)).data.b == b);
+        allow update: if owner()
+          || (meet().open == true && resource.data.q != ''
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['t', 'q', 'at'])
+              && request.resource.data.at == request.time
+              && request.resource.data.q != resource.data.q
+              && !existsAfter(ownP(resource.data.q))
+              && ((request.resource.data.q == '' && request.resource.data.t == 0 && !existsAfter(kidP(resource.data.k)))
+                  || holds(b, request.resource.data)));
+      }
+    }
     match /{other=**} { allow read, write: if false; }
   }
 }
